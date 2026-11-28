@@ -102,6 +102,48 @@ namespace FarmStats.API.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FarmStats.API.Data.Entities.AnimalAcquisition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("AcquisitionDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("AcquisitionType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("RecordedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnimalId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_AnimalAcquisitions_AnimalId");
+
+                    b.ToTable("AnimalAcquisitions", t =>
+                        {
+                            t.HasCheckConstraint("CK_AnimalAcquisitions_AcquisitionType_Allowed", "\"AcquisitionType\" IN (0, 1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("CK_AnimalAcquisitions_Notes_NotEmpty", "length(btrim(\"Notes\")) > 0");
+
+                            t.HasCheckConstraint("CK_AnimalAcquisitions_Source_NotEmpty", "length(btrim(\"Source\")) > 0");
+                        });
+                });
+
             modelBuilder.Entity("FarmStats.API.Data.Entities.AnimalHistoryEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -411,6 +453,15 @@ namespace FarmStats.API.Data.Migrations
                     b.HasOne("FarmStats.API.Data.Entities.Species", null)
                         .WithMany()
                         .HasForeignKey("SpeciesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FarmStats.API.Data.Entities.AnimalAcquisition", b =>
+                {
+                    b.HasOne("FarmStats.API.Data.Entities.Animal", null)
+                        .WithMany()
+                        .HasForeignKey("AnimalId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

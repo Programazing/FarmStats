@@ -24,6 +24,9 @@ public sealed partial class FarmStatsDbContext(
     public DbSet<AnimalWeightMeasurement> AnimalWeightMeasurements =>
         Set<AnimalWeightMeasurement>();
 
+    public DbSet<AnimalAcquisition> AnimalAcquisitions =>
+        Set<AnimalAcquisition>();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         PrepareLifecycleChanges();
@@ -78,6 +81,14 @@ public sealed partial class FarmStatsDbContext(
         {
             throw new InvalidOperationException(
                 "Animal weight measurements are append-only.");
+        }
+
+        if (ChangeTracker.Entries<AnimalAcquisition>().Any(
+                entry => entry.State is EntityState.Modified
+                    or EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Animal acquisitions are append-only.");
         }
 
         foreach (var entry in animals)
@@ -241,6 +252,51 @@ public sealed partial class FarmStatsDbContext(
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_AnimalWeightMeasurements_Unit_Allowed",
                 "\"Unit\" IN (0, 1)"));
+        });
+
+        modelBuilder.Entity<AnimalAcquisition>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+
+            entity.Property(a => a.AnimalId)
+                .IsRequired();
+
+            entity.Property(a => a.AcquisitionType)
+                .IsRequired();
+
+            entity.Property(a => a.AcquisitionDate)
+                .HasColumnType("date");
+
+            entity.Property(a => a.Source)
+                .HasMaxLength(2000);
+
+            entity.Property(a => a.Notes)
+                .HasMaxLength(2000);
+
+            entity.Property(a => a.RecordedAtUtc)
+                .IsRequired();
+
+            entity.HasIndex(a => a.AnimalId)
+                .IsUnique()
+                .HasDatabaseName("IX_AnimalAcquisitions_AnimalId");
+
+            entity.HasOne<Animal>()
+                .WithMany()
+                .HasForeignKey(a => a.AnimalId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired();
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_AnimalAcquisitions_AcquisitionType_Allowed",
+                "\"AcquisitionType\" IN (0, 1, 2, 3, 4)"));
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_AnimalAcquisitions_Source_NotEmpty",
+                "length(btrim(\"Source\")) > 0"));
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_AnimalAcquisitions_Notes_NotEmpty",
+                "length(btrim(\"Notes\")) > 0"));
         });
 
         modelBuilder.Entity<Species>(entity =>
