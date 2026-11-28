@@ -1,6 +1,7 @@
 using FarmStats.API.Data.Entities;
 using FarmStats.API.Data;
 using FarmStats.API.Features.Animal.Lifecycle;
+using FarmStats.API.Features.Animal.AddAnimalAcquisition;
 using Microsoft.EntityFrameworkCore;
 
 namespace FarmStats.API.Features.Animal.GetAnimal;
@@ -22,7 +23,7 @@ public sealed class Endpoint(FarmStatsDbContext db)
             summary.Summary = "Get an animal by ID";
 
             summary.Description =
-                "Returns the details of a single animal, including the latest weight measurement if any.";
+                "Returns the details of a single animal, including the latest weight measurement if any and acquisition information if recorded.";
 
             summary.Response<GetAnimalResponse>(
                 StatusCodes.Status200OK,
@@ -70,6 +71,18 @@ public sealed class Endpoint(FarmStatsDbContext db)
                         Unit = m.Unit,
                         MeasurementDate = m.MeasurementDate,
                         RecordedAtUtc = m.RecordedAtUtc
+                    })
+                    .FirstOrDefault(),
+                Acquisition = db.AnimalAcquisitions
+                    .Where(aq => aq.AnimalId == a.Id)
+                    .Select(aq => new AnimalAcquisitionSummary
+                    {
+                        Id = aq.Id,
+                        AcquisitionType = aq.AcquisitionType,
+                        AcquisitionDate = aq.AcquisitionDate,
+                        Source = aq.Source,
+                        Notes = aq.Notes,
+                        RecordedAtUtc = aq.RecordedAtUtc
                     })
                     .FirstOrDefault()
             })
@@ -123,6 +136,8 @@ public sealed class GetAnimalResponse
     public string? StatusNotes { get; init; }
 
     public LatestWeightSummary? LatestWeight { get; init; }
+
+    public AnimalAcquisitionSummary? Acquisition { get; init; }
 }
 
 public sealed class Validator : Validator<GetAnimalRequest>
